@@ -1,1 +1,0 @@
-# Integrative Research & Development LLC
