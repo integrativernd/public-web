@@ -1,0 +1,6 @@
+name: integrativernd-site
+static_sites:
+  - name: web
+    source_dir: /
+    output_dir: public
+    index_document: index.html

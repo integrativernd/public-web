@@ -1,0 +1,7 @@
+{
+  "name": "integrativernd-site",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "bun run serve.ts"
+  }
+}
