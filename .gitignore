@@ -9,3 +9,6 @@ node_modules/
 
 # cloudflare build output
 .cloudflare
+
+# local-only notes (ids, not committed)
+*.local.md

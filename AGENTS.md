@@ -21,7 +21,7 @@ Product documentation often shows only Wrangler commands. Translate them to `cf`
 ## Verify the account before deploying
 
 ```sh
-cf auth whoami     # expect joetorreggiani@gmail.com
+cf auth whoami     # expect the personal account, not Serspace Labs
 ```
 
 `cf auth login` overwrites the `default` profile, so a login for a different

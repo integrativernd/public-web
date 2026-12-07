@@ -34,7 +34,7 @@ cf deploy --message "Reword the approach section"
 ### Before deploying: check which account you are on
 
 ```sh
-cf auth whoami     # must be joetorreggiani@gmail.com
+cf auth whoami     # confirm this is the personal account, not Serspace Labs
 ```
 
 This matters because `cf auth login` overwrites the `default` profile. If you have
@@ -43,7 +43,7 @@ would target that account instead. To make this impossible, bind a named profile
 to this directory once:
 
 ```sh
-cf auth create personal     # sign in as joetorreggiani@gmail.com
+cf auth create personal     # sign in with the personal account
 cf auth activate personal   # binds the profile to this directory
 ```
 
@@ -81,12 +81,23 @@ curl -sS "https://integrativernd.com/style.css?v=$RANDOM" | head
 
 | Thing | Value |
 |---|---|
-| Cloudflare account | `8b01ee7a0da553789739dfb6b3c09be2` (joetorreggiani@gmail.com, personal) |
+| Cloudflare account | Joe's personal account — **not** Serspace Labs |
 | Worker | `integrativernd-site` |
-| Zone | `integrativernd.com` — `aae657ac2ba2627bd72ddc9a18a62300` |
+| Zone | `integrativernd.com` |
 | Nameservers | `jim.ns.cloudflare.com`, `magnolia.ns.cloudflare.com` |
 | Registrar | Namecheap (domain registration only) |
 | Email | ProtonMail |
+
+Account and zone ids are deliberately not recorded in this public repo. Retrieve
+them when you need them:
+
+```sh
+cf auth whoami                      # account id, and confirms which account
+cf zones list                       # zone id for integrativernd.com
+```
+
+Most `cf` commands accept the domain name in place of the zone id
+(`-z integrativernd.com`), so you rarely need the id itself.
 
 ### Configuration files
 
@@ -125,12 +136,13 @@ nothing in the deploy process touches them.
 This is a Cloudflare Single Redirect rule, **not** part of this repo:
 
 - Phase: `http_request_dynamic_redirect`
-- Ruleset: `951d148d7d66492f88223c862e7ee731`
-- Rule: `980dace873c04d87b135c045651d75c5`
 - Expression: `(http.host eq "www.integrativernd.com")`
+- Action: `redirect`, 301, preserving path and query string
+
+Inspect it, including the ruleset and rule ids:
 
 ```sh
-cf rulesets entrypoint get http_request_dynamic_redirect -z aae657ac2ba2627bd72ddc9a18a62300
+cf rulesets entrypoint get http_request_dynamic_redirect -z integrativernd.com
 ```
 
 It runs at the edge before reaching the Worker, so it costs no Worker invocations.
