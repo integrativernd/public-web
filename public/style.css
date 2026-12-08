@@ -1,6 +1,7 @@
 /* ───────────────────────── Tokens ─────────────────────────
    Monochrome by design. All text tokens meet WCAG AA (4.5:1)
-   against every background they are used on.
+   against every background they are used on. Tokens used for the
+   boundary of an interactive control meet 1.4.11 (3:1).
 ---------------------------------------------------------------- */
 :root {
   --bg:            #0a0a0a;
@@ -8,8 +9,9 @@
   --bg-hero:       #060608;
   --surface:       #141418;
   --surface-hover: #1a1a20;
-  --border:        #2a2a33;
-  --border-soft:   #1f1f26;
+  --border:        #2a2a33;  /* decorative only */
+  --border-soft:   #1f1f26;  /* decorative only */
+  --border-strong: #66666f;  /* 3.5:1 on --bg, 3.2:1 on --surface */
 
   --text:          #ededf0;  /* 16.9:1 on --bg */
   --text-strong:   #ffffff;
@@ -18,6 +20,8 @@
 
   --max:    1120px;
   --radius: 8px;
+  /* Width of the hero text column; the canvas mask is sized around it. */
+  --hero-col: 34rem;
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -25,9 +29,13 @@
 /* ───────────────────────── Base ───────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* .btn sets display: inline-block, which would otherwise beat the UA
+   rule for [hidden] and leave a hidden control on screen. */
+[hidden] { display: none !important; }
+
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 6rem;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -36,6 +44,7 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.65;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -48,11 +57,26 @@ h1, h2, h3 {
 
 ::selection { background: rgba(237, 237, 240, 0.22); color: #fff; }
 
-/* Visible on any background, no color dependency */
+/* Visible on any background, no color dependency. The inner ring in the
+   page background keeps the outline legible even over a light hover fill. */
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--text-strong);
   outline-offset: 3px;
-  border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+/* Available to assistive technology, removed from the visual flow */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .skip-link {
@@ -67,6 +91,9 @@ h1, h2, h3 {
   text-decoration: none;
 }
 .skip-link:focus { left: 0; }
+
+/* The skip target takes focus programmatically; never show a ring for it */
+#main:focus { outline: none; }
 
 .container {
   width: 100%;
@@ -89,7 +116,7 @@ h1, h2, h3 {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(10, 10, 10, 0.82);
+  background: rgba(10, 10, 10, 0.95);
   backdrop-filter: saturate(140%) blur(12px);
   -webkit-backdrop-filter: saturate(140%) blur(12px);
   border-bottom: 1px solid transparent;
@@ -97,18 +124,23 @@ h1, h2, h3 {
 }
 .site-header.is-stuck { border-bottom-color: var(--border-soft); }
 
+/* min-height, not height: the row has to grow when text spacing is
+   overridden (1.4.12) and when the links wrap at narrow widths. */
 .nav {
   max-width: var(--max);
   margin: 0 auto;
-  padding: 0 1.75rem;
-  height: 4rem;
+  padding: 0.5rem 1.75rem;
+  min-height: 4rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 0.25rem 1.5rem;
 }
 
 .nav__mark {
+  display: inline-block;
+  padding: 0.3rem 0;
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -117,8 +149,16 @@ h1, h2, h3 {
   white-space: nowrap;
 }
 
-.nav__links { display: flex; gap: 1.75rem; list-style: none; }
+.nav__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  list-style: none;
+}
+/* inline-block + padding keeps every link at least 24px tall (2.5.8) */
 .nav__links a {
+  display: inline-block;
+  padding: 0.4rem 0;
   font-size: 0.875rem;
   color: var(--text-muted);
   text-decoration: none;
@@ -137,12 +177,34 @@ h1, h2, h3 {
   padding: 5rem 0 6rem;
 }
 
+/* The opacity here is the hero's contrast guarantee, not a style choice:
+   it caps the brightest pixel the animation can produce at white@0.15
+   over --bg-hero, which keeps every piece of hero text above 4.5:1
+   however many nodes and edges happen to overlap. See main.js. */
 .hero #network-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  opacity: 0.15;
+}
+
+/* Wide viewports only: let the animation come up to full strength in the
+   empty right-hand side of the hero. The mask holds it at 0.45 x 0.333 =
+   0.15 — the same capped value as above — across the whole band the text
+   column can ever occupy (it ends by ~56% of the viewport at every width
+   >= 1024px, given --hero-col), and only brightens well past it.
+   @supports keeps the brighter opacity from applying anywhere the mask
+   would be ignored. */
+@supports (mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000)) {
+  @media (min-width: 1024px) {
+    .hero #network-canvas {
+      opacity: 0.45;
+      -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.333) 0%, rgba(0, 0, 0, 0.333) 62%, #000 86%);
+      mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.333) 0%, rgba(0, 0, 0, 0.333) 62%, #000 86%);
+    }
+  }
 }
 
 /* Scrim keeps hero text fully legible over the animation */
@@ -165,6 +227,11 @@ h1, h2, h3 {
   padding: 0 1.75rem;
 }
 
+.hero h1,
+.hero__lede,
+.hero__actions,
+.hero__motion { max-width: var(--hero-col); }
+
 .hero h1 {
   font-size: clamp(2.5rem, 6.5vw, 4rem);
   letter-spacing: -0.035em;
@@ -174,7 +241,6 @@ h1, h2, h3 {
 .hero__lede {
   font-size: clamp(1.05rem, 1.7vw, 1.2rem);
   color: var(--text-muted);
-  max-width: 33em;
   margin-bottom: 2.25rem;
 }
 
@@ -184,12 +250,18 @@ h1, h2, h3 {
   padding: 0.75rem 1.5rem;
   border: 1px solid var(--text);
   border-radius: var(--radius);
-  background: transparent;
+  /* Opaque, so neither the label nor the border is ever measured
+     against a lit pixel of the hero animation. */
+  background: var(--bg-hero);
   color: var(--text);
+  font-family: inherit;
   font-size: 0.925rem;
   font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
   text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 .btn:hover { background: var(--text); color: var(--bg); }
 
@@ -200,15 +272,28 @@ h1, h2, h3 {
   gap: 0.875rem;
 }
 
-/* Secondary hero action — quieter than the primary button */
+/* Secondary hero action — quieter than the primary button, with a
+   boundary that still clears 3:1 against the hero background. */
 .btn--quiet {
-  border-color: var(--border);
+  border-color: var(--border-strong);
   color: var(--text-muted);
 }
 .btn--quiet:hover {
-  background: transparent;
+  background: var(--bg-hero);
   color: var(--text-strong);
   border-color: var(--text);
+}
+
+/* Keyboard focus keeps the dark fill so the light outline stays legible */
+.btn:focus-visible { background: var(--bg-hero); color: var(--text); }
+.btn--quiet:focus-visible { color: var(--text-strong); border-color: var(--text); }
+
+/* Pause/resume control for the hero animation (2.2.2) */
+.hero__motion { margin-top: 1.5rem; }
+.btn--sm {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+  min-height: 1.75rem;
 }
 
 /* ───────────────────────── Sections ───────────────────────── */
@@ -227,14 +312,17 @@ h1, h2, h3 {
   margin-bottom: 1.25rem;
 }
 .section__lede:last-of-type { margin-bottom: 3rem; }
+/* Underline is the non-color cue for links in prose (1.4.1); it has to
+   be plainly visible, not a hairline. */
 .section__lede a {
   color: var(--text-strong);
   text-decoration: underline;
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--text-muted);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: text-decoration-color 0.2s ease;
 }
-.section__lede a:hover { text-decoration-color: var(--text); }
+.section__lede a:hover { text-decoration-color: var(--text-strong); }
 
 /* ───────────────────────── Subheads ───────────────────────── */
 .subhead {
@@ -248,10 +336,13 @@ h1, h2, h3 {
 }
 .section__lede + .subhead { margin-top: 0; }
 
-/* ───────────────────────── Practice cards ───────────────────────── */
+/* ───────────────────────── Practice cards ─────────────────────────
+   min() on the track floor keeps the grid from forcing a horizontal
+   scrollbar at a 320px viewport (1.4.10).
+---------------------------------------------------------------- */
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 1.25rem;
 }
 
@@ -269,7 +360,7 @@ h1, h2, h3 {
 /* ───────────────────────── Approach tenets ───────────────────────── */
 .tenets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 0 3rem;
 }
 .tenet { padding: 1.5rem 0; border-top: 1px solid var(--border-soft); }
@@ -285,7 +376,7 @@ h1, h2, h3 {
 .disciplines {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 0 2.5rem;
 }
 .disciplines li {
@@ -295,20 +386,28 @@ h1, h2, h3 {
   border-top: 1px solid var(--border-soft);
 }
 
+/* Separate the open invitation from the discipline grid. */
+.network__invitation {
+  margin-top: 0;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
 /* ───────────────────────── Contact cards ───────────────────────── */
 .card__contact { margin: 1.1rem 0 0; }
 .card__contact a {
+  display: inline-block;
   color: var(--text-strong);
   font-size: 1rem;
   font-weight: 500;
-  text-decoration: none;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.15rem;
-  transition: border-color 0.2s ease;
+  text-decoration: underline;
+  text-decoration-color: var(--text-muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s ease;
   word-break: break-word;
 }
-.card__contact a:hover { border-bottom-color: var(--text); }
-
+.card__contact a:hover { text-decoration-color: var(--text-strong); }
 
 /* ───────────────────────── Footer ───────────────────────── */
 .site-footer { border-top: 1px solid var(--border-soft); padding: 2.5rem 0; }
@@ -325,13 +424,11 @@ h1, h2, h3 {
 .reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
 .reveal.is-visible { opacity: 1; transform: none; }
 
-/* ───────────────────────── Responsive ───────────────────────── */
-@media (max-width: 880px) {
-  .nav__links li:first-child { display: none; }
-}
-
+/* ───────────────────────── Responsive ─────────────────────────
+   No navigation item is ever hidden; the links wrap instead.
+---------------------------------------------------------------- */
 @media (max-width: 680px) {
-  .nav__links { gap: 1.1rem; }
+  .nav__links { gap: 0.25rem 1.1rem; }
   .nav__links a { font-size: 0.8rem; }
   .nav__mark { font-size: 0.875rem; }
   .section { padding: 4.5rem 0; }
@@ -342,7 +439,8 @@ h1, h2, h3 {
 }
 
 @media (max-width: 420px) {
-  .nav__links li:not(:last-child) { display: none; }
+  .nav { justify-content: center; }
+  .nav__links { justify-content: center; }
 }
 
 /* ───────────────────────── User preferences ───────────────────────── */
@@ -358,9 +456,174 @@ h1, h2, h3 {
 
 @media (prefers-contrast: more) {
   :root {
-    --text-muted: #ccccd6;
-    --text-quiet: #b4b4be;
-    --border: #45454f;
-    --border-soft: #35353d;
+    --text-muted:    #ccccd6;
+    --text-quiet:    #b4b4be;
+    --border:        #45454f;
+    --border-soft:   #35353d;
+    --border-strong: #8a8a96;
   }
+  .section__lede a,
+  .card__contact a { text-decoration-color: currentColor; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-header {
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* ───────────────────────── Forced colors ─────────────────────────
+   Windows High Contrast and similar: drop the decorative layers and
+   let the system palette draw every boundary and focus ring.
+---------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .hero #network-canvas,
+  .hero::after { display: none; }
+
+  /* Hand every surface and every piece of text to the system palette
+     rather than leaving an author color to win against Canvas. */
+  body,
+  .hero,
+  .section,
+  .section--alt,
+  .card,
+  .card:hover,
+  .site-footer { background: Canvas; }
+
+  body,
+  h1, h2, h3,
+  .eyebrow,
+  .subhead,
+  .hero__lede,
+  .section__lede,
+  .card p,
+  .tenet dt,
+  .tenet dd,
+  .disciplines li,
+  .site-footer__legal,
+  .site-footer__tag { color: CanvasText; }
+
+  a,
+  .nav__mark,
+  .nav__links a,
+  .nav__links a:hover,
+  .section__lede a,
+  .card__contact a { color: LinkText; }
+
+  .skip-link {
+    background: Canvas;
+    color: LinkText;
+    border: 1px solid CanvasText;
+  }
+
+  .site-header {
+    background: Canvas;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .btn,
+  .btn--quiet,
+  .btn:hover,
+  .btn--quiet:hover {
+    border-color: CanvasText;
+    background: Canvas;
+    color: LinkText;
+    forced-color-adjust: none;
+  }
+  button.btn { color: ButtonText; }
+
+  .card { border-color: CanvasText; }
+
+  :focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* A scroll-led systems story. The diagram never sits behind text. */
+.why__intro { max-width: 44em; }
+.systems-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: start;
+  margin-top: 4rem;
+}
+.systems-visual { position: sticky; top: 7rem; margin: 0; }
+.systems-visual > .eyebrow { margin-bottom: 0; }
+.systems-visual svg { display: block; width: 100%; overflow: visible; }
+.systems-visual svg text { fill: var(--text-muted); font: 13px var(--font); }
+.systems-orbit { fill: none; stroke: var(--border); stroke-dasharray: 2 7; }
+.systems-edges { stroke: var(--text-quiet); stroke-width: 1; }
+.systems-nodes { fill: var(--text); }
+.systems-focus { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
+.systems-visual figcaption { color: var(--text-muted); font-size: 0.875rem; max-width: 32em; }
+.systems-visual button { margin-top: 1.25rem; }
+.systems-step { min-height: 65vh; padding: 5rem 0; }
+.systems-step:first-child { padding-top: 2rem; }
+.systems-step h3, .why-research h3 { font-size: clamp(1.4rem, 2.5vw, 1.85rem); margin-bottom: 1.25rem; }
+.systems-step p:not(.eyebrow) { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
+.why-research { border-top: 1px solid var(--border); padding-top: 4rem; margin-top: 2rem; }
+
+@media (max-width: 760px), (max-height: 650px) {
+  .systems-story { grid-template-columns: 1fr; gap: 2rem; margin-top: 2.5rem; }
+  .systems-visual { position: relative; top: auto; max-width: 30rem; width: 100%; margin-inline: auto; }
+  .systems-step, .systems-step:first-child { min-height: 0; padding: 2rem 0; border-top: 1px solid var(--border-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .systems-step { min-height: 0; }
+}
+@media (forced-colors: active) {
+  .systems-visual svg text { fill: CanvasText; }
+  .systems-edges, .systems-orbit, .systems-focus { stroke: CanvasText; }
+  .systems-nodes { fill: CanvasText; }
+  .systems-focus { fill: Canvas; }
+  .systems-step p:not(.eyebrow), .systems-visual figcaption { color: CanvasText; }
+}
+
+/* Participatory inquiry: a complete cycle remains visible without motion. */
+.integrative-story { margin-bottom: 4rem; }
+.integrative-story .systems-step { min-height: 50vh; padding-block: 3rem; }
+.cycle-track, #cycle-arrow path {
+  fill: none;
+  stroke: var(--text-quiet);
+  stroke-width: 1.5;
+}
+.cycle-track > path { marker-end: url(#cycle-arrow); }
+.cycle-boundary { fill: none; stroke: var(--text-quiet); stroke-dasharray: 3 8; }
+.cycle-threads { fill: none; stroke: var(--border-strong); stroke-width: 1; }
+.cycle-community { fill: var(--bg-alt); stroke: var(--text); stroke-width: 1.5; }
+.cycle-stations { fill: var(--bg-alt); stroke: var(--text-muted); stroke-width: 1.5; }
+.cycle-traveler { fill: var(--text-strong); }
+@media (max-width: 760px), (max-height: 650px), (prefers-reduced-motion: reduce) {
+  .integrative-story .systems-step { min-height: 0; padding-block: 2rem; }
+}
+@media (forced-colors: active) {
+  .cycle-track, #cycle-arrow path, .cycle-boundary, .cycle-threads,
+  .cycle-community, .cycle-stations { stroke: CanvasText; }
+  .cycle-community, .cycle-stations { fill: Canvas; }
+  .cycle-traveler { fill: CanvasText; }
+}
+
+/* People keep their identity as collaborations form and knowledge travels. */
+.collective-story { margin-bottom: 3rem; }
+.collective-story .systems-step { min-height: 50vh; padding-block: 3rem; }
+.collective-orbit { fill: none; stroke: var(--border); stroke-dasharray: 2 8; }
+.collective-links { stroke: var(--border-strong); stroke-width: 1; }
+.collective-bridge { stroke: var(--text-muted); stroke-dasharray: 4 5; }
+.collective-people { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
+.collective-signals { fill: var(--text-strong); }
+@media (max-width: 760px), (max-height: 650px), (prefers-reduced-motion: reduce) {
+  .collective-story .systems-step { min-height: 0; padding-block: 2rem; }
+}
+@media (forced-colors: active) {
+  .collective-orbit, .collective-links, .collective-bridge, .collective-people { stroke: CanvasText; }
+  .collective-people { fill: Canvas; }
+  .collective-signals { fill: CanvasText; }
 }

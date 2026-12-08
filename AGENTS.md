@@ -66,6 +66,24 @@ The edge may serve stale CSS/JS for a few seconds after deploying. Append
 Every text/background pair meets WCAG AA (4.5:1). Re-check contrast after any
 color-token change. Keep `prefers-reduced-motion` and `prefers-contrast` support,
 the skip link, the `aria-labelledby` on each section, and `aria-hidden` on the canvas.
+Also keep the `forced-colors` and `prefers-reduced-transparency` blocks, `role="list"`
+on the two `list-style: none` lists, and `tabindex="-1"` on `<main>`.
+
+Three invariants are easy to break by accident:
+
+- **`--border` and `--border-soft` are decorative only.** Anything that draws the
+  boundary of an interactive control uses `--border-strong`, which is the only
+  border token that clears 3:1 (WCAG 1.4.11).
+- **The hero canvas's CSS `opacity: 0.15` is a contrast guarantee, not styling.**
+  It caps the brightest pixel the animation can produce, so overlapping nodes can
+  never pull hero text below AA. The alphas in `main.js` are relative to it. Above
+  1024px a mask raises the opacity to 0.45 only past the text column — that band is
+  sized around `--hero-col`, so widening the hero text means re-checking the mask.
+- **The pause control is required by WCAG 2.2.2**, not optional polish. The
+  animation starts on its own and runs indefinitely; honoring
+  `prefers-reduced-motion` alone does not satisfy that criterion.
+
+Nothing in the nav may be hidden at narrow widths — the links wrap instead.
 
 ## Before deploying, validate
 
