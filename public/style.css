@@ -178,13 +178,6 @@ h1, h2, h3 {
   margin-bottom: 2.25rem;
 }
 
-.hero__sub {
-  font-size: 1rem;
-  color: var(--text-quiet);
-  max-width: 33em;
-  margin: -1.25rem 0 2.25rem;
-}
-
 /* Single neutral call to action */
 .btn {
   display: inline-block;
