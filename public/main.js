@@ -181,7 +181,7 @@
   /* ───────────────────────── Scroll reveal ───────────────────────── */
   const initReveal = () => {
     const targets = document.querySelectorAll(
-      ".section .eyebrow, .section h2, .section__lede, .card, .tenet, .disciplines li, .contact-email"
+      ".section .eyebrow, .section h2, .section__lede, .card, .tenet, .disciplines li"
     );
     if (!targets.length) return;
 
