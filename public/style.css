@@ -229,8 +229,8 @@ h1, h2, h3 {
 
 .hero h1,
 .hero__lede,
-.hero__actions,
-.hero__motion { max-width: var(--hero-col); }
+.hero__mission,
+.hero__actions { max-width: var(--hero-col); }
 
 .hero h1 {
   font-size: clamp(2.5rem, 6.5vw, 4rem);
@@ -240,6 +240,14 @@ h1, h2, h3 {
 
 .hero__lede {
   font-size: clamp(1.05rem, 1.7vw, 1.2rem);
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+
+/* The mission line sits under the lede; --text-muted is the quietest
+   token that stays above AA over the capped hero animation (see main.js). */
+.hero__mission {
+  font-size: 0.95rem;
   color: var(--text-muted);
   margin-bottom: 2.25rem;
 }
@@ -272,28 +280,46 @@ h1, h2, h3 {
   gap: 0.875rem;
 }
 
-/* Secondary hero action — quieter than the primary button, with a
-   boundary that still clears 3:1 against the hero background. */
-.btn--quiet {
-  border-color: var(--border-strong);
-  color: var(--text-muted);
-}
-.btn--quiet:hover {
-  background: var(--bg-hero);
-  color: var(--text-strong);
-  border-color: var(--text);
-}
-
 /* Keyboard focus keeps the dark fill so the light outline stays legible */
 .btn:focus-visible { background: var(--bg-hero); color: var(--text); }
-.btn--quiet:focus-visible { color: var(--text-strong); border-color: var(--text); }
 
-/* Pause/resume control for the hero animation (2.2.2) */
-.hero__motion { margin-top: 1.5rem; }
-.btn--sm {
-  padding: 0.4rem 0.9rem;
-  font-size: 0.8rem;
-  min-height: 1.75rem;
+/* Quiet secondary action in the hero; the underline is the non-color cue */
+.hero__link {
+  color: var(--text-muted);
+  font-size: 0.925rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+.hero__link:hover { color: var(--text-strong); }
+
+/* Pause/resume control for the hero animation (2.2.2). Icon-only, so the
+   accessible name lives in aria-label (main.js keeps it in sync). The
+   boundary uses --border-strong, the only border token that clears 3:1. */
+.motion-toggle {
+  position: absolute;
+  z-index: 2;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  /* Opaque, so the icon is never measured against a lit animation pixel. */
+  background: var(--bg-hero);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.motion-toggle:hover { color: var(--text-strong); border-color: var(--text); }
+.motion-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
 }
 
 /* ───────────────────────── Sections ───────────────────────── */
@@ -525,15 +551,12 @@ h1, h2, h3 {
   }
 
   .btn,
-  .btn--quiet,
-  .btn:hover,
-  .btn--quiet:hover {
+  .btn:hover {
     border-color: CanvasText;
     background: Canvas;
     color: LinkText;
     forced-color-adjust: none;
   }
-  button.btn { color: ButtonText; }
 
   .card { border-color: CanvasText; }
 
@@ -546,84 +569,107 @@ h1, h2, h3 {
   .reveal { opacity: 1; transform: none; }
 }
 
-/* A scroll-led systems story. The diagram never sits behind text. */
-.why__intro { max-width: 44em; }
-.systems-story {
+/* ───────────────────────── Section figures ─────────────────────────
+   Each section pairs its intro copy with one static diagram. All figures
+   share the same monochrome line language; none move, none need toggles.
+---------------------------------------------------------------- */
+.intro-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
-  margin-top: 4rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: center;
+  margin-bottom: 3rem;
 }
-.systems-visual { position: sticky; top: 7rem; margin: 0; }
-.systems-visual > .eyebrow { margin-bottom: 0; }
-.systems-visual svg { display: block; width: 100%; overflow: visible; }
-.systems-visual svg text { fill: var(--text-muted); font: 13px var(--font); }
+.intro-grid--start { align-items: start; }
+.intro-copy .section__lede:last-of-type { margin-bottom: 0; }
+.section-figure { margin: 0; max-width: 24rem; width: 100%; justify-self: end; }
+.section-figure--wide { max-width: 26rem; }
+.section-figure svg { display: block; width: 100%; overflow: visible; }
+.section-figure figcaption {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  margin-top: 1rem;
+  max-width: 28em;
+}
+
+/* Diagram labels share the eyebrow's typographic voice. */
+.section-figure svg text,
+.network-figure svg text {
+  fill: var(--text-quiet);
+  font: 600 10px var(--font);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Diagram vocabulary: stroke weight carries hierarchy, dashes carry doubt
+   (boundaries in question, provisional paths). */
+.d-strands { fill: none; stroke: var(--text-muted); }
+.d-cycle { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+.d-cycle path { marker-end: url(#cycle-arrow); }
+#cycle-arrow path { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+.d-return { fill: none; stroke: var(--text-quiet); stroke-width: 1.25; stroke-dasharray: 5 5; marker-end: url(#cycle-arrow); }
+.d-boundary { fill: none; stroke: var(--text-quiet); stroke-dasharray: 3 8; }
+.d-stage { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; }
+.d-merge { fill: none; stroke: url(#meet-fade); stroke-width: 2; }
+.meet-fade-a { stop-color: var(--text); stop-opacity: 1; }
+.meet-fade-b { stop-color: var(--text); stop-opacity: 0; }
+.d-dot { fill: var(--text-muted); }
+.d-focus-ring { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.d-focus-dot { fill: var(--text-strong); }
+
+.systems-hull { fill: rgba(237, 237, 240, 0.03); }
+.systems-halo { fill: none; stroke: var(--border); stroke-dasharray: 2 7; }
 .systems-orbit { fill: none; stroke: var(--border); stroke-dasharray: 2 7; }
 .systems-edges { stroke: var(--text-quiet); stroke-width: 1; }
 .systems-nodes { fill: var(--text); }
 .systems-focus { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
-.systems-visual figcaption { color: var(--text-muted); font-size: 0.875rem; max-width: 32em; }
-.systems-visual button { margin-top: 1.25rem; }
-.systems-step { min-height: 65vh; padding: 5rem 0; }
-.systems-step:first-child { padding-top: 2rem; }
-.systems-step h3, .why-research h3 { font-size: clamp(1.4rem, 2.5vw, 1.85rem); margin-bottom: 1.25rem; }
-.systems-step p:not(.eyebrow) { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
-.why-research { border-top: 1px solid var(--border); padding-top: 4rem; margin-top: 2rem; }
 
-@media (max-width: 760px), (max-height: 650px) {
-  .systems-story { grid-template-columns: 1fr; gap: 2rem; margin-top: 2.5rem; }
-  .systems-visual { position: relative; top: auto; max-width: 30rem; width: 100%; margin-inline: auto; }
-  .systems-step, .systems-step:first-child { min-height: 0; padding: 2rem 0; border-top: 1px solid var(--border-soft); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .systems-step { min-height: 0; }
+@media (max-width: 760px) {
+  .intro-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .section-figure { justify-self: start; max-width: 22rem; }
 }
 @media (forced-colors: active) {
-  .systems-visual svg text { fill: CanvasText; }
-  .systems-edges, .systems-orbit, .systems-focus { stroke: CanvasText; }
-  .systems-nodes { fill: CanvasText; }
-  .systems-focus { fill: Canvas; }
-  .systems-step p:not(.eyebrow), .systems-visual figcaption { color: CanvasText; }
+  .section-figure svg text { fill: CanvasText; }
+  .d-strands, .d-cycle, #cycle-arrow path, .d-return, .d-boundary, .d-stage,
+  .d-merge, .d-focus-ring,
+  .systems-halo, .systems-orbit, .systems-edges, .systems-focus { stroke: CanvasText; }
+  .d-dot, .d-focus-dot, .systems-nodes { fill: CanvasText; }
+  .d-stage, .systems-focus { fill: Canvas; }
+  .systems-hull { fill: Canvas; }
+  .section-figure figcaption { color: CanvasText; }
 }
 
-/* Participatory inquiry: a complete cycle remains visible without motion. */
-.integrative-story { margin-bottom: 4rem; }
-.integrative-story .systems-step { min-height: 50vh; padding-block: 3rem; }
-.cycle-track, #cycle-arrow path {
-  fill: none;
-  stroke: var(--text-quiet);
-  stroke-width: 1.5;
+/* ───────────────────────── Network figure ─────────────────────────
+   A single static diagram beside the prose; no motion, no toggle.
+---------------------------------------------------------------- */
+.network-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  margin-bottom: 3rem;
 }
-.cycle-track > path { marker-end: url(#cycle-arrow); }
-.cycle-boundary { fill: none; stroke: var(--text-quiet); stroke-dasharray: 3 8; }
-.cycle-threads { fill: none; stroke: var(--border-strong); stroke-width: 1; }
-.cycle-community { fill: var(--bg-alt); stroke: var(--text); stroke-width: 1.5; }
-.cycle-stations { fill: var(--bg-alt); stroke: var(--text-muted); stroke-width: 1.5; }
-.cycle-traveler { fill: var(--text-strong); }
-@media (max-width: 760px), (max-height: 650px), (prefers-reduced-motion: reduce) {
-  .integrative-story .systems-step { min-height: 0; padding-block: 2rem; }
-}
-@media (forced-colors: active) {
-  .cycle-track, #cycle-arrow path, .cycle-boundary, .cycle-threads,
-  .cycle-community, .cycle-stations { stroke: CanvasText; }
-  .cycle-community, .cycle-stations { fill: Canvas; }
-  .cycle-traveler { fill: CanvasText; }
-}
+.network-figure { margin: 0; max-width: 30rem; width: 100%; }
+.network-figure svg { display: block; width: 100%; overflow: visible; }
+.network-figure figcaption { color: var(--text-muted); font-size: 0.875rem; max-width: 32em; margin-top: 0.75rem; }
+.network-prose h3 { font-size: clamp(1.25rem, 2.2vw, 1.5rem); margin-bottom: 1rem; }
+.network-prose p { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
 
-/* People keep their identity as collaborations form and knowledge travels. */
-.collective-story { margin-bottom: 3rem; }
-.collective-story .systems-step { min-height: 50vh; padding-block: 3rem; }
 .collective-orbit { fill: none; stroke: var(--border); stroke-dasharray: 2 8; }
 .collective-links { stroke: var(--border-strong); stroke-width: 1; }
 .collective-bridge { stroke: var(--text-muted); stroke-dasharray: 4 5; }
-.collective-people { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
-.collective-signals { fill: var(--text-strong); }
-@media (max-width: 760px), (max-height: 650px), (prefers-reduced-motion: reduce) {
-  .collective-story .systems-step { min-height: 0; padding-block: 2rem; }
+.collective-people { fill: var(--bg-alt); stroke: var(--text); stroke-width: 1.5; }
+
+@media (max-width: 760px) {
+  .network-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .network-figure { margin-inline: auto; }
 }
 @media (forced-colors: active) {
+  .network-figure svg text { fill: CanvasText; }
   .collective-orbit, .collective-links, .collective-bridge, .collective-people { stroke: CanvasText; }
   .collective-people { fill: Canvas; }
-  .collective-signals { fill: CanvasText; }
+  .network-figure figcaption,
+  .network-prose p,
+  .hero__mission { color: CanvasText; }
+  .hero__link { color: LinkText; }
 }
